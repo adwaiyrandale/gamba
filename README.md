@@ -12,26 +12,38 @@ Install Go 1.24.4 or newer, a C compiler for the backend's SQLite driver, and No
 (cd frontend && npm ci)
 ```
 
-For the Docker route, use Docker with Compose to start **only Redis**, then run the backend and frontend in separate terminals:
+If Redis is not already running on the host, use Docker with Compose to start **only Redis**:
 
 ```sh
 docker compose up -d redis
-make backend
-make frontend
 ```
 
-`make redis` is an alternative to the first command if `docker-compose` is available as a standalone command. Bare `make` selects the Redis target; `make dev` only prints instructions.
+`make redis` is an alternative if `docker-compose` is available as a standalone command. Bare `make` selects the Redis target; `make dev` only prints instructions.
+
+From the repository root, start the backend in one terminal:
+
+```sh
+make backend
+```
+
+For local-only development, start the frontend in a separate terminal from the repository root:
+
+```sh
+make frontend
+```
 
 Open `http://localhost:5173`. The frontend proxies `/api` and `/ws` to the backend at `localhost:8080`. Redis defaults to `localhost:6379`.
 
 ## Host a game on the LAN
 
-On the host Mac, install the same Go and Node prerequisites, install the frontend dependencies as above, and make `redis-cli` and `redis-server` available locally. Instead of the separate startup commands, run:
+Use the same prerequisites and Redis setup as above. Run `make backend` in one terminal. In a separate terminal, from the repository root, start the frontend with LAN access instead of running `make frontend`:
 
 ```sh
-./start.sh
+cd frontend && npm run dev -- --host
 ```
 
-The script checks for a running Redis and starts a local Redis if needed, builds the backend, and starts the frontend with LAN access. Players on the same Wi-Fi can open the address it prints. Leave ports `8080` and `5173` free before starting.
+Players on the same Wi-Fi can open the Network URL printed by the frontend dev server (for example, `http://192.168.1.10:5173`). Leave ports `8080` and `5173` free before starting.
 
-Press Ctrl-C for a graceful backend shutdown. It attempts to write a snapshot to `backend/data/last-state.json`. On the next start, the backend logs a summary of the snapshot but does not restore it into Redis.
+Avoid the `start.sh` launcher: its shutdown cleanup runs `pkill -f 'vite'`, which can stop unrelated Vite dev servers on the host.
+
+On graceful shutdown, the backend attempts to write a snapshot to `backend/data/last-state.json`. On the next start, it logs a summary of the snapshot but does not restore it into Redis.
